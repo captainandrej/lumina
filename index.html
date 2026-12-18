@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Lumina">
+    <title>Lumina – AI Photo Editor</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#09090b',
+                            900: '#111115',
+                            850: '#16161c',
+                            800: '#1c1c24',
+                            700: '#272732',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous"></script>
+
+    <style>
+        html, body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overscroll-behavior: none;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: #272732;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #6366f1;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.5);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #6366f1;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+        }
+
+        #brushCursor {
+            position: fixed;
+            pointer-events: none;
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.9);
+            border-radius: 9999px;
+            transform: translate(-50%, -50%);
+            z-index: 60;
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-studio-950 text-zinc-100 h-[100dvh] flex flex-col overflow-hidden select-none">
+
+    <div id="brushCursor"></div>
+    <input type="file" id="fileInput" accept="image/*" class="hidden">
+
+    <header class="h-14 sm:h-16 bg-studio-900/95 backdrop-blur border-b border-studio-700/70 px-3 sm:px-5 flex items-center justify-between shrink-0 z-30">
+        <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none">
+            <svg class="h-7 w-auto shrink-0 text-white group-hover:scale-[1.03] transition" viewBox="0 0 220 44" width="220" height="44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Lumina logo">
+                <g stroke="#ffffff" stroke-width="3.2" stroke-linecap="round">
+                    <line x1="22" y1="6" x2="22" y2="38"/>
+                    <line x1="6" y1="22" x2="38" y2="22"/>
+                    <line x1="10.7" y1="10.7" x2="33.3" y2="33.3"/>
+                    <line x1="33.3" y1="10.7" x2="10.7" y2="33.3"/>
+                </g>
+                <text x="50" y="31" fill="#ffffff" font-family="Inter, sans-serif" font-size="25" font-weight="800" letter-spacing="1.2">Lumina</text>
+            </svg>
+        </button>
+
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
+            <button id="headerUploadBtn" type="button" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-studio-700/60">
+                <i class="fa-solid fa-upload text-indigo-400"></i>
+                <span class="hidden sm:inline">New Photo</span>
+            </button>
+
+            <div id="editorHeaderActions" class="hidden items-center gap-1.5 sm:gap-2">
+                <button id="compareBtn" type="button" title="Hold or click to view original" class="px-2.5 sm:px-3 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-studio-700/60 active:scale-95">
+                    <i class="fa-solid fa-code-compare text-amber-400"></i>
+                    <span class="hidden md:inline">Compare</span>
+                </button>
+
+                <button id="resetAllBtn" type="button" title="Reset all adjustments" class="px-2.5 sm:px-3 py-2 rounded-xl bg-studio-800 hover:bg-red-500/20 hover:text-red-300 text-zinc-300 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-studio-700/60">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span class="hidden md:inline">Reset</span>
+                </button>
+
+                <button id="shareBtn" type="button" title="Share photo" class="px-2.5 sm:px-3 py-2 rounded-xl bg-studio-800 hover:bg-indigo-600/25 hover:text-indigo-200 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-studio-700/60 active:scale-95">
+                    <i class="fa-solid fa-share-nodes text-sky-400"></i>
+                    <span class="hidden sm:inline">Share</span>
+                </button>
+
+                <button id="downloadBtn" type="button" class="px-3 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-lg shadow-indigo-600/25 active:scale-95">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Download</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+        <section id="workspace" class="flex-1 relative flex flex-col overflow-y-auto bg-studio-950 p-3 sm:p-6">
+
+            <div id="landingPage" class="flex-1 flex flex-col justify-between">
+                <div class="relative text-center max-w-3xl mx-auto py-6 sm:py-10">
+                    <div class="flex justify-center mb-6">
+                        <svg class="h-14 sm:h-16 w-auto mx-auto shrink-0 drop-shadow-[0_10px_30px_rgba(99,102,241,0.35)]" viewBox="0 0 275 60" width="275" height="60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Lumina">
+                            <g stroke="#ffffff" stroke-width="4.2" stroke-linecap="round">
+                                <line x1="30" y1="8" x2="30" y2="52"/>
+                                <line x1="8" y1="30" x2="52" y2="30"/>
+                                <line x1="14.4" y1="14.4" x2="45.6" y2="45.6"/>
+                                <line x1="45.6" y1="14.4" x2="14.4" y2="45.6"/>
+                            </g>
+                            <text x="68" y="42" fill="#ffffff" font-family="Inter, sans-serif" font-size="36" font-weight="800" letter-spacing="1.5">Lumina</text>
+                        </svg>
+                    </div>
+                    <p class="text-sm sm:text-lg text-zinc-400 max-w-2xl mx-auto leading-relaxed mb-8">
+                        Modern AI-powered photo editor. Blur or pixelate backgrounds and faces in one click, crop, add text, and adjust colors – fast, free, and 100% private right in your browser.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+                        <button id="landingUploadBtn" type="button" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm sm:text-base shadow-xl shadow-indigo-600/30 transition active:scale-95 flex items-center justify-center gap-2.5">
+                            <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+                            Upload Photo
+                        </button>
+                        <button id="enterEditorBtn" type="button" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-studio-850 hover:bg-studio-800 border border-studio-700 text-zinc-200 font-semibold text-sm sm:text-base transition active:scale-95 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-sliders text-indigo-400"></i>
+                            Open Editor
+                        </button>
+                    </div>
+
+                    <div class="mt-10 pt-8 border-t border-studio-800/80">
+                        <p class="text-xs sm:text-sm font-semibold text-zinc-300 mb-4 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-bolt text-amber-400"></i>
+                            Try in one click (Demo Photos)
+                        </p>
+                        <div id="demoGallery" class="grid grid-cols-3 gap-3 sm:gap-4 max-w-xl mx-auto"></div>
+                    </div>
+                </div>
+
+                <div class="w-full max-w-4xl mx-auto mt-8 mb-10 bg-studio-900/70 border border-studio-800 rounded-3xl p-6 sm:p-8">
+                    <h3 class="text-xl sm:text-2xl font-bold text-white text-center mb-6">How to use Lumina?</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
+                        <div>
+                            <div class="w-10 h-10 mx-auto mb-3 rounded-full bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 font-bold flex items-center justify-center">1</div>
+                            <h4 class="text-sm font-semibold text-white mb-1">Upload a photo</h4>
+                            <p class="text-xs text-zinc-400">Pick an image from your mobile gallery, PC files, or try a Demo photo.</p>
+                        </div>
+                        <div>
+                            <div class="w-10 h-10 mx-auto mb-3 rounded-full bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 font-bold flex items-center justify-center">2</div>
+                            <h4 class="text-sm font-semibold text-white mb-1">Edit your way</h4>
+                            <p class="text-xs text-zinc-400">Use AI face blur, background blur, brush, crop, text, presets, or sliders.</p>
+                        </div>
+                        <div>
+                            <div class="w-10 h-10 mx-auto mb-3 rounded-full bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 font-bold flex items-center justify-center">3</div>
+                            <h4 class="text-sm font-semibold text-white mb-1">Download or share</h4>
+                            <p class="text-xs text-zinc-400">Choose your format (JPG, PNG, WEBP) and quality, or share directly.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <footer class="bg-studio-900 border-t border-studio-800 rounded-2xl px-4 sm:px-6 py-6 shrink-0">
+                    <div class="max-w-5xl mx-auto flex flex-col gap-5">
+                        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                            <div class="flex flex-wrap items-center justify-center md:justify-start gap-x-5 gap-y-2 text-xs sm:text-sm">
+                                <button type="button" data-legal-modal="rules" class="legal-btn text-zinc-400 hover:text-indigo-400 transition">Rules</button>
+                                <button type="button" data-legal-modal="privacy" class="legal-btn text-zinc-400 hover:text-indigo-400 transition">Privacy Policy</button>
+                                <button type="button" data-legal-modal="cookies" class="legal-btn text-zinc-400 hover:text-indigo-400 transition">Cookies</button>
+                                <button type="button" data-legal-modal="help" class="legal-btn text-zinc-400 hover:text-indigo-400 transition">Help</button>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <a href="https://www.tiktok.com/@crolicstudio" target="_blank" rel="noopener noreferrer" title="TikTok @crolicstudio" class="px-3.5 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-zinc-200 hover:text-white text-xs sm:text-sm font-medium transition flex items-center gap-2">
+                                    <i class="fa-brands fa-tiktok text-base"></i>
+                                    <span>@crolicstudio</span>
+                                </a>
+                                <a href="mailto:crolicstudio@gmail.com" title="Email crolicstudio@gmail.com" class="px-3.5 py-2 rounded-xl bg-studio-800 hover:bg-indigo-600/20 border border-studio-700 hover:border-indigo-500/50 text-zinc-200 hover:text-indigo-300 text-xs sm:text-sm font-medium transition flex items-center gap-2">
+                                    <i class="fa-regular fa-envelope text-base"></i>
+                                    <span class="hidden sm:inline">crolicstudio@gmail.com</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="pt-4 border-t border-studio-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
+                            <p>&copy; 2026 Lumina. All rights reserved.</p>
+                            <div class="flex items-center gap-2.5">
+                                <svg class="w-7 h-7 shrink-0 rounded-lg" viewBox="0 0 100 100" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="CrolicStudio logo">
+                                    <rect x="2" y="2" width="96" height="96" rx="24" fill="#09090b" stroke="#ffffff" stroke-opacity="0.22" stroke-width="3"/>
+                                    <path d="M74 27C66 19 52 17 40 21C27 25 22 35 24 46C26 57 38 61 52 63C63 65 69 69 68 76C67 83 58 86 46 84C35 82 28 77 24 71" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+                                    <path d="M53 38C63 34 75 37 82 44C74 52 62 55 52 50C47 47 47 41 53 38Z" fill="#ffffff"/>
+                                    <path d="M55 44C63 42 70 43 76 46" stroke="#09090b" stroke-width="3.2" stroke-linecap="round"/>
+                                </svg>
+                                <span>
+                                    Built by
+                                    <a href="https://www.tiktok.com/@crolicstudio" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 font-semibold transition">CrolicStudio</a>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </footer>
+            </div>
+
+            <div id="emptyState" class="hidden flex-1 flex flex-col items-center justify-center text-center max-w-md mx-auto py-10">
+                <div class="w-20 h-20 rounded-3xl bg-studio-900 border border-studio-700 flex items-center justify-center mb-5 shadow-xl">
+                    <i class="fa-regular fa-image text-3xl text-indigo-400"></i>
+                </div>
+                <h2 class="text-xl font-bold text-white mb-2">No photo loaded</h2>
+                <p class="text-sm text-zinc-400 mb-6">Upload a photo from your mobile gallery or PC files.</p>
+                <button id="emptyUploadBtn" type="button" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition flex items-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    Choose Photo
+                </button>
+            </div>
+
+            <div id="canvasWrapper" class="hidden relative w-full h-full flex items-center justify-center overflow-hidden">
+                <div id="canvasViewport" class="relative w-full h-full flex items-center justify-center overflow-hidden">
+                    <div id="canvasTransformWrap" class="relative inline-flex items-center justify-center transition-transform duration-75 origin-center">
+                        <canvas id="editorCanvas" class="max-w-full max-h-[calc(100dvh-140px)] lg:max-h-[calc(100dvh-110px)] rounded-xl shadow-2xl border border-studio-800/80 touch-none"></canvas>
+
+                        <div id="cropOverlay" class="hidden absolute inset-0 pointer-events-none">
+                            <div id="cropBox" class="absolute border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] pointer-events-auto cursor-move">
+                                <div class="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none opacity-45">
+                                    <div class="border-r border-b border-white/60"></div>
+                                    <div class="border-r border-b border-white/60"></div>
+                                    <div class="border-b border-white/60"></div>
+                                    <div class="border-r border-b border-white/60"></div>
+                                    <div class="border-r border-b border-white/60"></div>
+                                    <div class="border-b border-white/60"></div>
+                                    <div class="border-r border-b border-white/60"></div>
+                                    <div class="border-r border-b border-white/60"></div>
+                                    <div></div>
+                                </div>
+                                <div data-handle="nw" class="crop-handle absolute -top-2 -left-2 w-4 h-4 bg-indigo-500 border-2 border-white rounded-full cursor-nw-resize"></div>
+                                <div data-handle="ne" class="crop-handle absolute -top-2 -right-2 w-4 h-4 bg-indigo-500 border-2 border-white rounded-full cursor-ne-resize"></div>
+                                <div data-handle="sw" class="crop-handle absolute -bottom-2 -left-2 w-4 h-4 bg-indigo-500 border-2 border-white rounded-full cursor-sw-resize"></div>
+                                <div data-handle="se" class="crop-handle absolute -bottom-2 -right-2 w-4 h-4 bg-indigo-500 border-2 border-white rounded-full cursor-se-resize"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-studio-900/90 backdrop-blur border border-studio-700/80 shadow-xl">
+                    <button id="zoomOutBtn" type="button" title="Zoom out" class="w-6 h-6 rounded-full hover:bg-studio-700 text-zinc-200 flex items-center justify-center text-xs"><i class="fa-solid fa-minus"></i></button>
+                    <input type="range" id="zoomSlider" min="100" max="300" value="100" class="w-20 sm:w-28">
+                    <span id="zoomVal" class="text-[11px] font-mono text-indigo-300 w-10 text-center">100%</span>
+                    <button id="zoomInBtn" type="button" title="Zoom in" class="w-6 h-6 rounded-full hover:bg-studio-700 text-zinc-200 flex items-center justify-center text-xs"><i class="fa-solid fa-plus"></i></button>
+                    <button id="zoomResetBtn" type="button" title="Reset zoom" class="px-1.5 py-0.5 rounded-md hover:bg-studio-700 text-[10px] text-zinc-300">1:1</button>
+                </div>
+
+                <div id="compareBadge" class="hidden absolute top-4 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-black/75 backdrop-blur border border-white/20 text-xs font-semibold text-amber-300 shadow-lg pointer-events-none z-20">
+                    <i class="fa-regular fa-eye mr-1.5"></i> Original (unadjusted)
+                </div>
+
+                <div id="aiLoader" class="hidden absolute inset-0 bg-black/65 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-3 z-30">
+                    <div class="w-11 h-11 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin"></div>
+                    <p id="aiLoaderText" class="text-sm font-medium text-white">AI is detecting the subject...</p>
+                    <p class="text-xs text-zinc-400">First run may take a few seconds.</p>
+                </div>
+            </div>
+        </section>
+
+        <aside id="controlPanel" class="hidden flex-col w-full lg:w-[370px] bg-studio-900 border-t lg:border-t-0 lg:border-l border-studio-700/70 shrink-0 max-h-[46vh] lg:max-h-full z-20">
+            <nav class="flex overflow-x-auto no-scrollbar border-b border-studio-700/70 bg-studio-950/60 shrink-0">
+                <button data-tab="faceBlur" type="button" class="tab-btn active flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-indigo-400 border-b-2 border-indigo-500 bg-studio-850/60 transition">
+                    <i class="fa-regular fa-face-smile text-sm"></i>
+                    <span>Face</span>
+                </button>
+                <button data-tab="bgBlur" type="button" class="tab-btn flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+                    <i class="fa-solid fa-user-shield text-sm"></i>
+                    <span>BG Blur</span>
+                </button>
+                <button data-tab="brush" type="button" class="tab-btn flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+                    <i class="fa-solid fa-paintbrush text-sm"></i>
+                    <span>Brush</span>
+                </button>
+                <button data-tab="crop" type="button" class="tab-btn flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+                    <i class="fa-solid fa-crop-simple text-sm"></i>
+                    <span>Crop</span>
+                </button>
+                <button data-tab="text" type="button" class="tab-btn flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+                    <i class="fa-solid fa-font text-sm"></i>
+                    <span>Text</span>
+                </button>
+                <button data-tab="adjust" type="button" class="tab-btn flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+                    <i class="fa-solid fa-sliders text-sm"></i>
+                    <span>Adjust</span>
+                </button>
+                <button data-tab="filters" type="button" class="tab-btn flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+                    <i class="fa-solid fa-wand-sparkles text-sm"></i>
+                    <span>Filters</span>
+                </button>
+            </nav>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-5">
+                <div id="tab-faceBlur" class="tab-content space-y-4">
+                    <div class="bg-studio-850 border border-studio-700/60 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-semibold text-white">AI Face Blur</h3>
+                            <p class="text-[11px] text-zinc-400 mt-0.5">Automatically finds and blurs faces</p>
+                        </div>
+                        <button id="detectFacesBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <span>Find Faces</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button data-face-mode="blur" type="button" class="face-mode-btn py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition">
+                            <i class="fa-solid fa-droplet mr-1.5"></i> Blur
+                        </button>
+                        <button data-face-mode="pixel" type="button" class="face-mode-btn py-2.5 px-3 rounded-xl bg-studio-800 text-zinc-300 hover:text-white text-xs font-semibold border border-studio-700 transition">
+                            <i class="fa-solid fa-border-all mr-1.5"></i> PixelBlur
+                        </button>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <label for="faceIntensity" class="font-medium text-zinc-300">Effect intensity</label>
+                            <span id="faceIntensityVal" class="font-mono text-indigo-400 font-semibold">55%</span>
+                        </div>
+                        <input type="range" id="faceIntensity" min="0" max="100" value="55">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <label for="facePadding" class="font-medium text-zinc-300">Area padding</label>
+                            <span id="facePaddingVal" class="font-mono text-indigo-400 font-semibold">15%</span>
+                        </div>
+                        <input type="range" id="facePadding" min="0" max="60" value="15">
+                    </div>
+
+                    <button id="clearFacesBtn" type="button" class="w-full py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-300 transition">
+                        Clear face masks
+                    </button>
+
+                    <div id="faceListContainer" class="hidden space-y-2 pt-2 border-t border-studio-800">
+                        <div class="text-xs text-zinc-400">Detected faces (tap below to toggle)</div>
+                        <div id="faceList" class="flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+
+                <div id="tab-bgBlur" class="tab-content hidden space-y-4">
+                    <div class="bg-studio-850 border border-studio-700/60 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-semibold text-white">Background Blur</h3>
+                            <p class="text-[11px] text-zinc-400 mt-0.5">AI separates subject and blurs background</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="bgBlurToggle" class="sr-only peer">
+                            <div class="w-11 h-6 bg-studio-700 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button data-bg-mode="blur" type="button" class="bg-mode-btn py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition">
+                            <i class="fa-solid fa-droplet mr-1.5"></i> Blur
+                        </button>
+                        <button data-bg-mode="pixel" type="button" class="bg-mode-btn py-2.5 px-3 rounded-xl bg-studio-800 text-zinc-300 hover:text-white text-xs font-semibold border border-studio-700 transition">
+                            <i class="fa-solid fa-border-all mr-1.5"></i> PixelBlur
+                        </button>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <label for="bgIntensity" class="font-medium text-zinc-300">Blur / pixelation strength</label>
+                            <span id="bgIntensityVal" class="font-mono text-indigo-400 font-semibold">40%</span>
+                        </div>
+                        <input type="range" id="bgIntensity" min="0" max="100" value="40">
+                    </div>
+
+                    <button id="recomputeMaskBtn" type="button" class="w-full py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1.5 text-indigo-400"></i> Recompute AI subject mask
+                    </button>
+                </div>
+
+                <div id="tab-brush" class="tab-content hidden space-y-4">
+                    <div class="bg-studio-850 border border-studio-700/60 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-semibold text-white">Object Brush</h3>
+                            <p class="text-[11px] text-zinc-400 mt-0.5">Paint over any object with touch or mouse</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="brushToggle" class="sr-only peer">
+                            <div class="w-11 h-6 bg-studio-700 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button data-brush-mode="blur" type="button" class="brush-mode-btn py-2 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition">Blur</button>
+                        <button data-brush-mode="pixel" type="button" class="brush-mode-btn py-2 px-3 rounded-xl bg-studio-800 text-zinc-300 text-xs font-semibold border border-studio-700 transition">Pixel</button>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <label for="brushSize" class="font-medium text-zinc-300">Brush size</label>
+                            <span id="brushSizeVal" class="font-mono text-indigo-400 font-semibold">36px</span>
+                        </div>
+                        <input type="range" id="brushSize" min="8" max="120" value="36">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="brushUndoBtn" type="button" class="py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">Undo stroke</button>
+                        <button id="brushClearBtn" type="button" class="py-2 rounded-xl bg-studio-800 hover:bg-red-500/20 border border-studio-700 text-xs font-semibold text-zinc-300 transition">Clear brush</button>
+                    </div>
+                </div>
+
+                <div id="tab-crop" class="tab-content hidden space-y-4">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="rotateLeftBtn" type="button" class="py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">
+                            <i class="fa-solid fa-rotate-left mr-1.5"></i> Rotate -90°
+                        </button>
+                        <button id="rotateRightBtn" type="button" class="py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">
+                            <i class="fa-solid fa-rotate-right mr-1.5"></i> Rotate +90°
+                        </button>
+                    </div>
+
+                    <button id="toggleCropBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                        Toggle crop frame
+                    </button>
+
+                    <button id="applyCropBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                        Apply crop
+                    </button>
+                </div>
+
+                <div id="tab-text" class="tab-content hidden space-y-4">
+                    <input id="textInput" type="text" placeholder="Enter text..." class="w-full px-3 py-2.5 rounded-xl bg-studio-850 border border-studio-700 text-sm text-white focus:outline-none focus:border-indigo-500">
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label for="textSize" class="text-xs text-zinc-300">Size</label>
+                            <input id="textSize" type="range" min="16" max="140" value="44">
+                        </div>
+                        <div class="flex items-center justify-between bg-studio-850 border border-studio-700 rounded-xl px-3">
+                            <label for="textColor" class="text-xs text-zinc-300">Color</label>
+                            <input id="textColor" type="color" value="#ffffff" class="w-7 h-7 bg-transparent border-0 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="addTextBtn" type="button" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">Add text</button>
+                        <button id="clearTextsBtn" type="button" class="py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">Clear texts</button>
+                    </div>
+                </div>
+
+                <div id="tab-adjust" class="tab-content hidden space-y-4">
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs"><label for="adjBrightness">Brightness</label><span id="adjBrightnessVal" class="font-mono text-indigo-400">100%</span></div>
+                        <input id="adjBrightness" type="range" min="40" max="160" value="100">
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs"><label for="adjContrast">Contrast</label><span id="adjContrastVal" class="font-mono text-indigo-400">100%</span></div>
+                        <input id="adjContrast" type="range" min="40" max="160" value="100">
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs"><label for="adjSaturation">Saturation</label><span id="adjSaturationVal" class="font-mono text-indigo-400">100%</span></div>
+                        <input id="adjSaturation" type="range" min="0" max="200" value="100">
+                    </div>
+                </div>
+
+                <div id="tab-filters" class="tab-content hidden space-y-3">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button data-filter="none" type="button" class="filter-btn py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold">None</button>
+                        <button data-filter="grayscale(100%)" type="button" class="filter-btn py-2.5 rounded-xl bg-studio-800 text-zinc-200 text-xs font-semibold border border-studio-700">B&amp;W</button>
+                        <button data-filter="sepia(80%)" type="button" class="filter-btn py-2.5 rounded-xl bg-studio-800 text-zinc-200 text-xs font-semibold border border-studio-700">Vintage</button>
+                        <button data-filter="contrast(125%) saturate(135%)" type="button" class="filter-btn py-2.5 rounded-xl bg-studio-800 text-zinc-200 text-xs font-semibold border border-studio-700">Vivid</button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const landingPage = document.getElementById('landingPage');
+        const emptyState = document.getElementById('emptyState');
+        const canvasWrapper = document.getElementById('canvasWrapper');
+        const controlPanel = document.getElementById('controlPanel');
+        const editorHeaderActions = document.getElementById('editorHeaderActions');
+        const editorCanvas = document.getElementById('editorCanvas');
+        const ctx = editorCanvas.getContext('2d');
+        const canvasTransformWrap = document.getElementById('canvasTransformWrap');
+        const brushCursor = document.getElementById('brushCursor');
+        const aiLoader = document.getElementById('aiLoader');
+        const aiLoaderText = document.getElementById('aiLoaderText');
+        const compareBadge = document.getElementById('compareBadge');
+
+        const state = {
+            hasPhoto: false,
+            objectUrl: null,
+            sourceCanvas: document.createElement('canvas'),
+            rotation: 0,
+            zoom: 100,
+            comparing: false,
+            faceMode: 'blur',
+            faceIntensity: 55,
+            facePadding: 15,
+            faces: [],
+            bgEnabled: false,
+            bgMode: 'blur',
+            bgIntensity: 40,
+            bgMaskCanvas: null,
+            brushEnabled: false,
+            brushMode: 'blur',
+            brushSize: 36,
+            brushStrokes: [],
+            activeStroke: null,
+            texts: [],
+            brightness: 100,
+            contrast: 100,
+            saturation: 100,
+            presetFilter: 'none',
+            cropActive: false,
+            cropRect: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 },
+        };
+
+        let faceDetector = null;
+        let selfieSegmentation = null;
+        let pendingMaskResolve = null;
+
+        function setWorkspaceView(mode) {
+            landingPage.classList.add('hidden');
+            emptyState.classList.add('hidden');
+            canvasWrapper.classList.add('hidden');
+
+            controlPanel.classList.add('hidden');
+            controlPanel.classList.remove('flex', 'lg:flex');
+
+            editorHeaderActions.classList.add('hidden');
+            editorHeaderActions.classList.remove('flex');
+
+            if (mode === 'landing') {
+                landingPage.classList.remove('hidden');
+            } else if (mode === 'empty') {
+                emptyState.classList.remove('hidden');
+            } else if (mode === 'editor') {
+                canvasWrapper.classList.remove('hidden');
+                controlPanel.classList.remove('hidden');
+                controlPanel.classList.add('flex', 'lg:flex');
+                editorHeaderActions.classList.remove('hidden');
+                editorHeaderActions.classList.add('flex');
+            }
+        }
+
+        function resetEdits() {
+            state.rotation = 0;
+            state.zoom = 100;
+            state.comparing = false;
+            state.faceIntensity = 55;
+            state.facePadding = 15;
+            state.faces = [];
+            state.bgEnabled = false;
+            state.bgIntensity = 40;
+            state.bgMaskCanvas = null;
+            state.brushEnabled = false;
+            state.brushStrokes = [];
+            state.activeStroke = null;
+            state.texts = [];
+            state.brightness = 100;
+            state.contrast = 100;
+            state.saturation = 100;
+            state.presetFilter = 'none';
+            state.cropActive = false;
+            state.cropRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+
+            document.getElementById('zoomSlider').value = 100;
+            document.getElementById('zoomVal').textContent = '100%';
+            document.getElementById('faceIntensity').value = 55;
+            document.getElementById('faceIntensityVal').textContent = '55%';
+            document.getElementById('facePadding').value = 15;
+            document.getElementById('facePaddingVal').textContent = '15%';
+            document.getElementById('bgBlurToggle').checked = false;
+            document.getElementById('bgIntensity').value = 40;
+            document.getElementById('bgIntensityVal').textContent = '40%';
+            document.getElementById('brushToggle').checked = false;
+            document.getElementById('brushSize').value = 36;
+            document.getElementById('brushSizeVal').textContent = '36px';
+            document.getElementById('adjBrightness').value = 100;
+            document.getElementById('adjBrightnessVal').textContent = '100%';
+            document.getElementById('adjContrast').value = 100;
+            document.getElementById('adjContrastVal').textContent = '100%';
+            document.getElementById('adjSaturation').value = 100;
+            document.getElementById('adjSaturationVal').textContent = '100%';
+            document.getElementById('cropOverlay').classList.add('hidden');
+            document.getElementById('faceListContainer').classList.add('hidden');
+            document.getElementById('faceList').innerHTML = '';
+            compareBadge.classList.add('hidden');
+            applyZoom();
+        }
+
+        function applyZoom() {
+            canvasTransformWrap.style.transform = `scale(${state.zoom / 100})`;
+        }
+
+        function buildCssFilter() {
+            const parts = [
+                `brightness(${state.brightness}%)`,
+                `contrast(${state.contrast}%)`,
+                `saturate(${state.saturation}%)`,
+            ];
+            if (state.presetFilter !== 'none') parts.push(state.presetFilter);
+            return parts.join(' ');
+        }
+
+        function createPixelatedCanvas(srcCanvas, blockSize) {
+            const temp = document.createElement('canvas');
+            const w = Math.max(1, Math.floor(srcCanvas.width / blockSize));
+            const h = Math.max(1, Math.floor(srcCanvas.height / blockSize));
+            temp.width = w;
+            temp.height = h;
+            const tctx = temp.getContext('2d');
+            tctx.imageSmoothingEnabled = false;
+            tctx.drawImage(srcCanvas, 0, 0, w, h);
+
+            const out = document.createElement('canvas');
+            out.width = srcCanvas.width;
+            out.height = srcCanvas.height;
+            const octx = out.getContext('2d');
+            octx.imageSmoothingEnabled = false;
+            octx.drawImage(temp, 0, 0, out.width, out.height);
+            return out;
+        }
+
+        function renderCanvas() {
+            if (!state.hasPhoto) return;
+
+            const sw = state.sourceCanvas.width;
+            const sh = state.sourceCanvas.height;
+            const swap = (Math.abs(state.rotation) % 180) === 90;
+            const cw = swap ? sh : sw;
+            const ch = swap ? sw : sh;
+
+            editorCanvas.width = cw;
+            editorCanvas.height = ch;
+
+            const rotatedBase = document.createElement('canvas');
+            rotatedBase.width = cw;
+            rotatedBase.height = ch;
+            const rctx = rotatedBase.getContext('2d');
+            rctx.save();
+            rctx.translate(cw / 2, ch / 2);
+            rctx.rotate((state.rotation * Math.PI) / 180);
+            rctx.drawImage(state.sourceCanvas, -sw / 2, -sh / 2);
+            rctx.restore();
+
+            if (state.comparing) {
+                ctx.drawImage(rotatedBase, 0, 0);
+                return;
+            }
+
+            const adjustedBase = document.createElement('canvas');
+            adjustedBase.width = cw;
+            adjustedBase.height = ch;
+            const actx = adjustedBase.getContext('2d');
+            actx.filter = buildCssFilter();
+            actx.drawImage(rotatedBase, 0, 0);
+            actx.filter = 'none';
+
+            ctx.clearRect(0, 0, cw, ch);
+            ctx.drawImage(adjustedBase, 0, 0);
+
+            if (state.bgEnabled && state.bgIntensity > 0) {
+                const bgLayer = document.createElement('canvas');
+                bgLayer.width = cw;
+                bgLayer.height = ch;
+                const bctx = bgLayer.getContext('2d');
+
+                if (state.bgMode === 'pixel') {
+                    const block = Math.max(6, Math.round((state.bgIntensity / 100) * 38));
+                    const pix = createPixelatedCanvas(adjustedBase, block);
+                    bctx.drawImage(pix, 0, 0);
+                } else {
+                    const px = Math.max(2, Math.round((state.bgIntensity / 100) * 32));
+                    bctx.filter = `blur(${px}px)`;
+                    bctx.drawImage(adjustedBase, 0, 0);
+                    bctx.filter = 'none';
+                }
+
+                if (state.bgMaskCanvas) {
+                    const maskLayer = document.createElement('canvas');
+                    maskLayer.width = cw;
+                    maskLayer.height = ch;
+                    const mctx = maskLayer.getContext('2d');
+                    mctx.drawImage(state.bgMaskCanvas, 0, 0, cw, ch);
+                    mctx.globalCompositeOperation = 'source-in';
+                    mctx.drawImage(adjustedBase, 0, 0);
+                    bctx.drawImage(maskLayer, 0, 0);
+                }
+
+                ctx.clearRect(0, 0, cw, ch);
+                ctx.drawImage(bgLayer, 0, 0);
+            }
+
+            if (state.faces.length && state.faceIntensity > 0) {
+                state.faces.forEach((face) => {
+                    if (!face.enabled) return;
+                    const pad = state.facePadding / 100;
+                    const fx = Math.max(0, (face.x - face.w * pad) * cw);
+                    const fy = Math.max(0, (face.y - face.h * pad) * ch);
+                    const fw = Math.min(cw - fx, face.w * (1 + pad * 2) * cw);
+                    const fh = Math.min(ch - fy, face.h * (1 + pad * 2) * ch);
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.ellipse(fx + fw / 2, fy + fh / 2, fw / 2, fh / 2, 0, 0, Math.PI * 2);
+                    ctx.clip();
+
+                    if (state.faceMode === 'pixel') {
+                        const block = Math.max(6, Math.round((state.faceIntensity / 100) * 32));
+                        const temp = document.createElement('canvas');
+                        temp.width = Math.max(1, Math.floor(fw / block));
+                        temp.height = Math.max(1, Math.floor(fh / block));
+                        const tctx = temp.getContext('2d');
+                        tctx.imageSmoothingEnabled = false;
+                        tctx.drawImage(adjustedBase, fx, fy, fw, fh, 0, 0, temp.width, temp.height);
+                        ctx.imageSmoothingEnabled = false;
+                        ctx.drawImage(temp, 0, 0, temp.width, temp.height, fx, fy, fw, fh);
+                    } else {
+                        const px = Math.max(2, Math.round((state.faceIntensity / 100) * 36));
+                        ctx.filter = `blur(${px}px)`;
+                        ctx.drawImage(adjustedBase, 0, 0);
+                    }
+                    ctx.restore();
+                });
+            }
+
+            const allStrokes = state.activeStroke ? [...state.brushStrokes, state.activeStroke] : state.brushStrokes;
+            if (allStrokes.length) {
+                const blurredFull = document.createElement('canvas');
+                blurredFull.width = cw;
+                blurredFull.height = ch;
+                const bfctx = blurredFull.getContext('2d');
+                bfctx.filter = 'blur(24px)';
+                bfctx.drawImage(adjustedBase, 0, 0);
+
+                const pixelFull = createPixelatedCanvas(adjustedBase, 18);
+
+                allStrokes.forEach((stroke) => {
+                    if (!stroke.points.length) return;
+                    const mask = document.createElement('canvas');
+                    mask.width = cw;
+                    mask.height = ch;
+                    const mctx = mask.getContext('2d');
+                    mctx.lineCap = 'round';
+                    mctx.lineJoin = 'round';
+                    mctx.lineWidth = stroke.size;
+                    mctx.strokeStyle = '#ffffff';
+                    mctx.beginPath();
+                    mctx.moveTo(stroke.points[0].x * cw, stroke.points[0].y * ch);
+                    for (let i = 1; i < stroke.points.length; i++) {
+                        mctx.lineTo(stroke.points[i].x * cw, stroke.points[i].y * ch);
+                    }
+                    mctx.stroke();
+
+                    const source = stroke.mode === 'pixel' ? pixelFull : blurredFull;
+                    mctx.globalCompositeOperation = 'source-in';
+                    mctx.drawImage(source, 0, 0);
+                    ctx.drawImage(mask, 0, 0);
+                });
+            }
+
+            state.texts.forEach((item) => {
+                ctx.save();
+                ctx.font = `700 ${item.size}px Inter, sans-serif`;
+                ctx.fillStyle = item.color;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(0,0,0,0.65)';
+                ctx.shadowBlur = 8;
+                ctx.fillText(item.text, item.x * cw, item.y * ch);
+                ctx.restore();
+            });
+        }
+
+        function onPhotoLoaded(img) {
+            if (!img) {
+                state.hasPhoto = false;
+                setWorkspaceView('empty');
+                return;
+            }
+            state.hasPhoto = true;
+            state.sourceCanvas.width = img.naturalWidth || img.width;
+            state.sourceCanvas.height = img.naturalHeight || img.height;
+            const sctx = state.sourceCanvas.getContext('2d');
+            sctx.clearRect(0, 0, state.sourceCanvas.width, state.sourceCanvas.height);
+            sctx.drawImage(img, 0, 0);
+
+            resetEdits();
+            setWorkspaceView('editor');
+            renderCanvas();
+        }
+
+        function renderFaceList() {
+            const container = document.getElementById('faceListContainer');
+            const list = document.getElementById('faceList');
+            list.innerHTML = '';
+            if (!state.faces.length) {
+                container.classList.add('hidden');
+                return;
+            }
+            container.classList.remove('hidden');
+            state.faces.forEach((face, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                    face.enabled ? 'bg-indigo-600 text-white border-indigo-400' : 'bg-studio-800 text-zinc-400 border-studio-700'
+                }`;
+                btn.textContent = `Face ${idx + 1}`;
+                btn.addEventListener('click', () => {
+                    face.enabled = !face.enabled;
+                    renderFaceList();
+                    renderCanvas();
+                });
+                list.appendChild(btn);
+            });
+        }
+
+        async function detectFaces() {
+            if (!state.hasPhoto) return;
+            aiLoaderText.textContent = 'AI is detecting faces...';
+            aiLoader.classList.remove('hidden');
+
+            try {
+                if (!faceDetector && window.FaceDetection) {
+                    faceDetector = new window.FaceDetection({
+                        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/${file}`,
+                    });
+                    faceDetector.setOptions({ model: 'short', minDetectionConfidence: 0.5 });
+                }
+
+                if (faceDetector) {
+                    const detections = await new Promise((resolve) => {
+                        faceDetector.onResults((res) => resolve(res.detections || []));
+                        faceDetector.send({ image: editorCanvas }).catch(() => resolve([]));
+                    });
+
+                    state.faces = detections.map((d) => {
+                        const b = d.boundingBox;
+                        return {
+                            x: b.xCenter - b.width / 2,
+                            y: b.yCenter - b.height / 2,
+                            w: b.width,
+                            h: b.height,
+                            enabled: true,
+                        };
+                    });
+                }
+
+                if (!state.faces.length) {
+                    state.faces = [{ x: 0.32, y: 0.2, w: 0.36, h: 0.42, enabled: true }];
+                }
+                renderFaceList();
+                renderCanvas();
+            } finally {
+                aiLoader.classList.add('hidden');
+            }
+        }
+
+        async function computeBgMask() {
+            if (!state.hasPhoto) return;
+            aiLoaderText.textContent = 'AI is computing subject mask...';
+            aiLoader.classList.remove('hidden');
+
+            try {
+                if (!selfieSegmentation && window.SelfieSegmentation) {
+                    selfieSegmentation = new window.SelfieSegmentation({
+                        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`,
+                    });
+                    selfieSegmentation.setOptions({ modelSelection: 1 });
+                    selfieSegmentation.onResults((res) => {
+                        const maskC = document.createElement('canvas');
+                        maskC.width = res.segmentationMask.width;
+                        maskC.height = res.segmentationMask.height;
+                        const mctx = maskC.getContext('2d');
+                        mctx.drawImage(res.segmentationMask, 0, 0);
+                        state.bgMaskCanvas = maskC;
+                        if (pendingMaskResolve) {
+                            pendingMaskResolve();
+                            pendingMaskResolve = null;
+                        }
+                    });
+                }
+
+                if (selfieSegmentation) {
+                    await new Promise((resolve) => {
+                        pendingMaskResolve = resolve;
+                        selfieSegmentation.send({ image: editorCanvas }).catch(() => {
+                            pendingMaskResolve = null;
+                            resolve();
+                        });
+                    });
+                }
+                renderCanvas();
+            } finally {
+                aiLoader.classList.add('hidden');
+            }
+        }
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.tab;
+                document.querySelectorAll('.tab-btn').forEach((b) => {
+                    b.classList.remove('active', 'text-indigo-400', 'border-indigo-500', 'bg-studio-850/60');
+                    b.classList.add('text-zinc-400', 'border-transparent');
+                });
+                btn.classList.add('active', 'text-indigo-400', 'border-indigo-500', 'bg-studio-850/60');
+                btn.classList.remove('text-zinc-400', 'border-transparent');
+
+                document.querySelectorAll('.tab-content').forEach((c) => c.classList.add('hidden'));
+                document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+                if (tab !== 'brush') {
+                    state.brushEnabled = false;
+                    document.getElementById('brushToggle').checked = false;
+                    brushCursor.style.display = 'none';
+                }
+            });
+        });
+
+        document.querySelectorAll('.face-mode-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.faceMode = btn.dataset.faceMode;
+                document.querySelectorAll('.face-mode-btn').forEach((b) => {
+                    b.className = 'face-mode-btn py-2.5 px-3 rounded-xl bg-studio-800 text-zinc-300 hover:text-white text-xs font-semibold border border-studio-700 transition';
+                });
+                btn.className = 'face-mode-btn py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition';
+                renderCanvas();
+            });
+        });
+
+        document.getElementById('detectFacesBtn').addEventListener('click', detectFaces);
+        document.getElementById('clearFacesBtn').addEventListener('click', () => {
+            state.faces = [];
+            renderFaceList();
+            renderCanvas();
+        });
+
+        document.getElementById('faceIntensity').addEventListener('input', (e) => {
+            state.faceIntensity = Number(e.target.value);
+            document.getElementById('faceIntensityVal').textContent = `${state.faceIntensity}%`;
+            renderCanvas();
+        });
+
+        document.getElementById('facePadding').addEventListener('input', (e) => {
+            state.facePadding = Number(e.target.value);
+            document.getElementById('facePaddingVal').textContent = `${state.facePadding}%`;
+            renderCanvas();
+        });
+
+        document.getElementById('bgBlurToggle').addEventListener('change', async (e) => {
+            state.bgEnabled = e.target.checked;
+            if (state.bgEnabled && !state.bgMaskCanvas) {
+                await computeBgMask();
+            } else {
+                renderCanvas();
+            }
+        });
+
+        document.querySelectorAll('.bg-mode-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.bgMode = btn.dataset.bgMode;
+                document.querySelectorAll('.bg-mode-btn').forEach((b) => {
+                    b.className = 'bg-mode-btn py-2.5 px-3 rounded-xl bg-studio-800 text-zinc-300 hover:text-white text-xs font-semibold border border-studio-700 transition';
+                });
+                btn.className = 'bg-mode-btn py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition';
+                renderCanvas();
+            });
+        });
+
+        document.getElementById('bgIntensity').addEventListener('input', (e) => {
+            state.bgIntensity = Number(e.target.value);
+            document.getElementById('bgIntensityVal').textContent = `${state.bgIntensity}%`;
+            renderCanvas();
+        });
+
+        document.getElementById('recomputeMaskBtn').addEventListener('click', computeBgMask);
+
+        document.getElementById('brushToggle').addEventListener('change', (e) => {
+            state.brushEnabled = e.target.checked;
+            brushCursor.style.display = state.brushEnabled ? 'block' : 'none';
+        });
+
+        document.querySelectorAll('.brush-mode-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.brushMode = btn.dataset.brushMode;
+                document.querySelectorAll('.brush-mode-btn').forEach((b) => {
+                    b.className = 'brush-mode-btn py-2 px-3 rounded-xl bg-studio-800 text-zinc-300 text-xs font-semibold border border-studio-700 transition';
+                });
+                btn.className = 'brush-mode-btn py-2 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition';
+            });
+        });
+
+        document.getElementById('brushSize').addEventListener('input', (e) => {
+            state.brushSize = Number(e.target.value);
+            document.getElementById('brushSizeVal').textContent = `${state.brushSize}px`;
+            brushCursor.style.width = `${state.brushSize}px`;
+            brushCursor.style.height = `${state.brushSize}px`;
+        });
+
+        document.getElementById('brushUndoBtn').addEventListener('click', () => {
+            state.brushStrokes.pop();
+            renderCanvas();
+        });
+
+        document.getElementById('brushClearBtn').addEventListener('click', () => {
+            state.brushStrokes = [];
+            renderCanvas();
+        });
+
+        function getNormalizedPointer(e) {
+            const rect = editorCanvas.getBoundingClientRect();
+            return {
+                x: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
+                y: Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)),
+            };
+        }
+
+        editorCanvas.addEventListener('pointerdown', (e) => {
+            if (!state.brushEnabled || !state.hasPhoto) return;
+            editorCanvas.setPointerCapture(e.pointerId);
+            const pt = getNormalizedPointer(e);
+            state.activeStroke = { mode: state.brushMode, size: state.brushSize, points: [pt] };
+            renderCanvas();
+        });
+
+        editorCanvas.addEventListener('pointermove', (e) => {
+            if (state.brushEnabled) {
+                brushCursor.style.display = 'block';
+                brushCursor.style.left = `${e.clientX}px`;
+                brushCursor.style.top = `${e.clientY}px`;
+                brushCursor.style.width = `${state.brushSize}px`;
+                brushCursor.style.height = `${state.brushSize}px`;
+            }
+            if (!state.activeStroke) return;
+            state.activeStroke.points.push(getNormalizedPointer(e));
+            renderCanvas();
+        });
+
+        function endBrushStroke() {
+            if (!state.activeStroke) return;
+            state.brushStrokes.push(state.activeStroke);
+            state.activeStroke = null;
+            renderCanvas();
+        }
+        editorCanvas.addEventListener('pointerup', endBrushStroke);
+        editorCanvas.addEventListener('pointercancel', endBrushStroke);
+
+        document.getElementById('rotateLeftBtn').addEventListener('click', () => {
+            state.rotation = (state.rotation - 90) % 360;
+            renderCanvas();
+        });
+        document.getElementById('rotateRightBtn').addEventListener('click', () => {
+            state.rotation = (state.rotation + 90) % 360;
+            renderCanvas();
+        });
+
+        const cropOverlay = document.getElementById('cropOverlay');
+        const cropBox = document.getElementById('cropBox');
+
+        function syncCropBox() {
+            cropBox.style.left = `${state.cropRect.x * 100}%`;
+            cropBox.style.top = `${state.cropRect.y * 100}%`;
+            cropBox.style.width = `${state.cropRect.w * 100}%`;
+            cropBox.style.height = `${state.cropRect.h * 100}%`;
+        }
+
+        document.getElementById('toggleCropBtn').addEventListener('click', () => {
+            state.cropActive = !state.cropActive;
+            cropOverlay.classList.toggle('hidden', !state.cropActive);
+            syncCropBox();
+        });
+
+        document.getElementById('applyCropBtn').addEventListener('click', () => {
+            if (!state.hasPhoto) return;
+            const cw = editorCanvas.width;
+            const ch = editorCanvas.height;
+            const rx = Math.round(state.cropRect.x * cw);
+            const ry = Math.round(state.cropRect.y * ch);
+            const rw = Math.max(10, Math.round(state.cropRect.w * cw));
+            const rh = Math.max(10, Math.round(state.cropRect.h * ch));
+
+            const cropped = document.createElement('canvas');
+            cropped.width = rw;
+            cropped.height = rh;
+            cropped.getContext('2d').drawImage(editorCanvas, rx, ry, rw, rh, 0, 0, rw, rh);
+
+            state.sourceCanvas.width = rw;
+            state.sourceCanvas.height = rh;
+            state.sourceCanvas.getContext('2d').drawImage(cropped, 0, 0);
+
+            state.rotation = 0;
+            state.faces = [];
+            state.brushStrokes = [];
+            state.bgMaskCanvas = null;
+            state.cropActive = false;
+            state.cropRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+            cropOverlay.classList.add('hidden');
+            renderFaceList();
+            renderCanvas();
+        });
+
+        document.getElementById('addTextBtn').addEventListener('click', () => {
+            const val = document.getElementById('textInput').value.trim();
+            if (!val || !state.hasPhoto) return;
+            state.texts.push({
+                text: val,
+                size: Number(document.getElementById('textSize').value),
+                color: document.getElementById('textColor').value,
+                x: 0.5,
+                y: 0.5,
+            });
+            renderCanvas();
+        });
+
+        document.getElementById('clearTextsBtn').addEventListener('click', () => {
+            state.texts = [];
+            renderCanvas();
+        });
+
+        ['adjBrightness', 'adjContrast', 'adjSaturation'].forEach((id) => {
+            document.getElementById(id).addEventListener('input', (e) => {
+                const v = Number(e.target.value);
+                if (id === 'adjBrightness') state.brightness = v;
+                if (id === 'adjContrast') state.contrast = v;
+                if (id === 'adjSaturation') state.saturation = v;
+                document.getElementById(`${id}Val`).textContent = `${v}%`;
+                renderCanvas();
+            });
+        });
+
+        document.querySelectorAll('.filter-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.presetFilter = btn.dataset.filter;
+                document.querySelectorAll('.filter-btn').forEach((b) => {
+                    b.className = 'filter-btn py-2.5 rounded-xl bg-studio-800 text-zinc-200 text-xs font-semibold border border-studio-700';
+                });
+                btn.className = 'filter-btn py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold';
+                renderCanvas();
+            });
+        });
+
+        const zoomSlider = document.getElementById('zoomSlider');
+        const zoomVal = document.getElementById('zoomVal');
+        function setZoom(val) {
+            state.zoom = Math.min(300, Math.max(100, val));
+            zoomSlider.value = state.zoom;
+            zoomVal.textContent = `${state.zoom}%`;
+            applyZoom();
+        }
+        zoomSlider.addEventListener('input', (e) => setZoom(Number(e.target.value)));
+        document.getElementById('zoomInBtn').addEventListener('click', () => setZoom(state.zoom + 20));
+        document.getElementById('zoomOutBtn').addEventListener('click', () => setZoom(state.zoom - 20));
+        document.getElementById('zoomResetBtn').addEventListener('click', () => setZoom(100));
+
+        const compareBtn = document.getElementById('compareBtn');
+        const startCompare = () => {
+            if (!state.hasPhoto) return;
+            state.comparing = true;
+            compareBadge.classList.remove('hidden');
+            renderCanvas();
+        };
+        const stopCompare = () => {
+            state.comparing = false;
+            compareBadge.classList.add('hidden');
+            renderCanvas();
+        };
+        compareBtn.addEventListener('pointerdown', startCompare);
+        compareBtn.addEventListener('pointerup', stopCompare);
+        compareBtn.addEventListener('pointerleave', stopCompare);
+
+        document.getElementById('resetAllBtn').addEventListener('click', () => {
+            if (!state.hasPhoto) return;
+            resetEdits();
+            renderCanvas();
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            if (!state.hasPhoto) return;
+            const link = document.createElement('a');
+            link.download = 'lumina-edit.png';
+            link.href = editorCanvas.toDataURL('image/png');
+            link.click();
+        });
+
+        document.getElementById('shareBtn').addEventListener('click', async () => {
+            if (!state.hasPhoto || !navigator.share) return;
+            editorCanvas.toBlob(async (blob) => {
+                if (!blob) return;
+                const file = new File([blob], 'lumina-edit.png', { type: 'image/png' });
+                try {
+                    await navigator.share({ files: [file], title: 'Lumina Photo' });
+                } catch (_) {}
+            });
+        });
+
+        document.getElementById('brandHomeBtn').addEventListener('click', () => {
+            brushCursor.style.display = 'none';
+            setWorkspaceView('landing');
+        });
+
+        document.getElementById('enterEditorBtn').addEventListener('click', () => {
+            setWorkspaceView(state.hasPhoto ? 'editor' : 'empty');
+        });
+
+        ['headerUploadBtn', 'landingUploadBtn', 'emptyUploadBtn'].forEach((id) => {
+            document.getElementById(id).addEventListener('click', () => fileInput.click());
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+            state.objectUrl = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => onPhotoLoaded(img);
+            img.src = state.objectUrl;
+            fileInput.value = '';
+        });
+
+        setWorkspaceView('landing');
+    </script>
+</body>
+</html>
