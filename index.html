@@ -85,6 +85,11 @@
             z-index: 60;
             display: none;
         }
+
+        #editorCanvas {
+            display: block;
+            object-fit: contain;
+        }
     </style>
 </head>
 <body class="bg-studio-950 text-zinc-100 h-[100dvh] flex flex-col overflow-hidden select-none">
@@ -92,9 +97,9 @@
     <div id="brushCursor"></div>
     <input type="file" id="fileInput" accept="image/*" class="hidden">
 
-    <header class="h-14 sm:h-16 bg-studio-900/95 backdrop-blur border-b border-studio-700/70 px-3 sm:px-5 flex items-center justify-between shrink-0 z-30">
-        <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none">
-            <svg class="h-7 w-auto shrink-0 text-white group-hover:scale-[1.03] transition" viewBox="0 0 220 44" width="220" height="44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Lumina logo">
+    <header class="h-12 sm:h-16 bg-studio-900/95 backdrop-blur border-b border-studio-700/70 px-2.5 sm:px-5 flex items-center justify-between shrink-0 z-30">
+        <button id="brandHomeBtn" type="button" class="flex items-center gap-2 text-left group focus:outline-none">
+            <svg class="h-6 sm:h-7 w-auto shrink-0 text-white group-hover:scale-[1.03] transition" viewBox="0 0 220 44" width="220" height="44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Lumina logo">
                 <g stroke="#ffffff" stroke-width="3.2" stroke-linecap="round">
                     <line x1="22" y1="6" x2="22" y2="38"/>
                     <line x1="6" y1="22" x2="38" y2="22"/>
@@ -105,29 +110,29 @@
             </svg>
         </button>
 
-        <div class="flex items-center gap-1.5 sm:gap-2.5">
-            <button id="headerUploadBtn" type="button" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-studio-700/60">
+        <div class="flex items-center gap-1 sm:gap-2.5">
+            <button id="headerUploadBtn" type="button" class="px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-studio-800 hover:bg-studio-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-studio-700/60">
                 <i class="fa-solid fa-upload text-indigo-400"></i>
                 <span class="hidden sm:inline">New Photo</span>
             </button>
 
-            <div id="editorHeaderActions" class="hidden items-center gap-1.5 sm:gap-2">
-                <button id="compareBtn" type="button" title="Hold or click to view original" class="px-2.5 sm:px-3 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-studio-700/60 active:scale-95">
+            <div id="editorHeaderActions" class="hidden items-center gap-1 sm:gap-2">
+                <button id="compareBtn" type="button" title="Hold or click to view original" class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-studio-800 hover:bg-studio-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-studio-700/60 active:scale-95">
                     <i class="fa-solid fa-code-compare text-amber-400"></i>
                     <span class="hidden md:inline">Compare</span>
                 </button>
 
-                <button id="resetAllBtn" type="button" title="Reset all adjustments" class="px-2.5 sm:px-3 py-2 rounded-xl bg-studio-800 hover:bg-red-500/20 hover:text-red-300 text-zinc-300 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-studio-700/60">
+                <button id="resetAllBtn" type="button" title="Reset all adjustments" class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-studio-800 hover:bg-red-500/20 hover:text-red-300 text-zinc-300 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-studio-700/60">
                     <i class="fa-solid fa-rotate-left"></i>
                     <span class="hidden md:inline">Reset</span>
                 </button>
 
-                <button id="shareBtn" type="button" title="Share photo" class="px-2.5 sm:px-3 py-2 rounded-xl bg-studio-800 hover:bg-indigo-600/25 hover:text-indigo-200 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-studio-700/60 active:scale-95">
+                <button id="shareBtn" type="button" title="Share photo" class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-studio-800 hover:bg-indigo-600/25 hover:text-indigo-200 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-studio-700/60 active:scale-95">
                     <i class="fa-solid fa-share-nodes text-sky-400"></i>
                     <span class="hidden sm:inline">Share</span>
                 </button>
 
-                <button id="downloadBtn" type="button" class="px-3 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-lg shadow-indigo-600/25 active:scale-95">
+                <button id="downloadBtn" type="button" class="px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-lg shadow-indigo-600/25 active:scale-95">
                     <i class="fa-solid fa-download"></i>
                     <span>Download</span>
                 </button>
@@ -135,11 +140,11 @@
         </div>
     </header>
 
-    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+    <main class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden relative">
 
-        <section id="workspace" class="flex-1 relative flex flex-col overflow-y-auto bg-studio-950 p-3 sm:p-6">
+        <section id="workspace" class="flex-1 min-h-0 relative flex flex-col overflow-hidden bg-studio-950 p-2 sm:p-6">
 
-            <div id="landingPage" class="flex-1 flex flex-col justify-between">
+            <div id="landingPage" class="flex-1 flex flex-col justify-between overflow-y-auto">
                 <div class="relative text-center max-w-3xl mx-auto py-6 sm:py-10">
                     <div class="flex justify-center mb-6">
                         <svg class="h-14 sm:h-16 w-auto mx-auto shrink-0 drop-shadow-[0_10px_30px_rgba(99,102,241,0.35)]" viewBox="0 0 275 60" width="275" height="60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Lumina">
@@ -248,10 +253,10 @@
                 </button>
             </div>
 
-            <div id="canvasWrapper" class="hidden relative w-full h-full flex items-center justify-center overflow-hidden">
-                <div id="canvasViewport" class="relative w-full h-full flex items-center justify-center overflow-hidden">
+            <div id="canvasWrapper" class="hidden relative w-full h-full min-h-0 flex flex-col items-center justify-center overflow-hidden">
+                <div id="canvasViewport" class="relative w-full flex-1 min-h-0 flex items-center justify-center overflow-hidden">
                     <div id="canvasTransformWrap" class="relative inline-flex items-center justify-center transition-transform duration-75 origin-center">
-                        <canvas id="editorCanvas" class="max-w-full max-h-[calc(100dvh-140px)] lg:max-h-[calc(100dvh-110px)] rounded-xl shadow-2xl border border-studio-800/80 touch-none"></canvas>
+                        <canvas id="editorCanvas" class="rounded-xl shadow-2xl border border-studio-800/80 touch-none"></canvas>
 
                         <div id="cropOverlay" class="hidden absolute inset-0 pointer-events-none">
                             <div id="cropBox" class="absolute border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] pointer-events-auto cursor-move">
@@ -275,81 +280,90 @@
                     </div>
                 </div>
 
-                <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-studio-900/90 backdrop-blur border border-studio-700/80 shadow-xl">
-                    <button id="zoomOutBtn" type="button" title="Zoom out" class="w-6 h-6 rounded-full hover:bg-studio-700 text-zinc-200 flex items-center justify-center text-xs"><i class="fa-solid fa-minus"></i></button>
-                    <input type="range" id="zoomSlider" min="100" max="300" value="100" class="w-20 sm:w-28">
-                    <span id="zoomVal" class="text-[11px] font-mono text-indigo-300 w-10 text-center">100%</span>
-                    <button id="zoomInBtn" type="button" title="Zoom in" class="w-6 h-6 rounded-full hover:bg-studio-700 text-zinc-200 flex items-center justify-center text-xs"><i class="fa-solid fa-plus"></i></button>
-                    <button id="zoomResetBtn" type="button" title="Reset zoom" class="px-1.5 py-0.5 rounded-md hover:bg-studio-700 text-[10px] text-zinc-300">1:1</button>
+                <!-- Plávajúci bar: Zoom + Pan/Brush + Skrytie/Zobrazenie menu -->
+                <div class="absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-studio-900/92 backdrop-blur border border-studio-700/80 shadow-xl max-w-[96vw]">
+                    <button id="zoomOutBtn" type="button" title="Zoom out" class="w-6 h-6 rounded-full hover:bg-studio-700 text-zinc-200 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-minus"></i></button>
+                    <input type="range" id="zoomSlider" min="100" max="400" value="100" class="w-16 sm:w-28">
+                    <span id="zoomVal" class="text-[10px] sm:text-[11px] font-mono text-indigo-300 w-9 sm:w-10 text-center shrink-0">100%</span>
+                    <button id="zoomInBtn" type="button" title="Zoom in" class="w-6 h-6 rounded-full hover:bg-studio-700 text-zinc-200 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-plus"></i></button>
+                    <button id="zoomResetBtn" type="button" title="Reset zoom & pan" class="px-1.5 py-0.5 rounded-md hover:bg-studio-700 text-[10px] text-zinc-300 shrink-0">1:1</button>
+                    <button id="panToggleBtn" type="button" title="Pan photo when zoomed" class="px-2 py-0.5 rounded-full bg-studio-800 hover:bg-studio-700 text-[10px] text-zinc-200 border border-studio-700 shrink-0 flex items-center gap-1">
+                        <i class="fa-solid fa-hand"></i>
+                        <span class="hidden sm:inline">Pan</span>
+                    </button>
+                    <button id="toggleDrawerBtn" type="button" title="Show/Hide tool settings" class="lg:hidden px-2 py-0.5 rounded-full bg-indigo-600/25 text-indigo-200 border border-indigo-500/40 text-[10px] font-semibold shrink-0 flex items-center gap-1">
+                        <i id="toggleDrawerIcon" class="fa-solid fa-chevron-down"></i>
+                        <span>Tools</span>
+                    </button>
                 </div>
 
-                <div id="compareBadge" class="hidden absolute top-4 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-black/75 backdrop-blur border border-white/20 text-xs font-semibold text-amber-300 shadow-lg pointer-events-none z-20">
+                <div id="compareBadge" class="hidden absolute top-2 sm:top-4 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/75 backdrop-blur border border-white/20 text-[11px] sm:text-xs font-semibold text-amber-300 shadow-lg pointer-events-none z-20">
                     <i class="fa-regular fa-eye mr-1.5"></i> Original (unadjusted)
                 </div>
 
                 <div id="aiLoader" class="hidden absolute inset-0 bg-black/65 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center gap-3 z-30">
-                    <div class="w-11 h-11 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin"></div>
-                    <p id="aiLoaderText" class="text-sm font-medium text-white">AI is detecting the subject...</p>
-                    <p class="text-xs text-zinc-400">First run may take a few seconds.</p>
+                    <div class="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin"></div>
+                    <p id="aiLoaderText" class="text-xs sm:text-sm font-medium text-white">AI is detecting the subject...</p>
+                    <p class="text-[11px] text-zinc-400">First run may take a few seconds.</p>
                 </div>
             </div>
         </section>
 
-        <aside id="controlPanel" class="hidden flex-col w-full lg:w-[370px] bg-studio-900 border-t lg:border-t-0 lg:border-l border-studio-700/70 shrink-0 max-h-[46vh] lg:max-h-full z-20">
+        <aside id="controlPanel" class="hidden flex-col w-full lg:w-[370px] bg-studio-900 border-t lg:border-t-0 lg:border-l border-studio-700/70 shrink-0 lg:h-full lg:max-h-full z-20">
             <nav class="flex overflow-x-auto no-scrollbar border-b border-studio-700/70 bg-studio-950/60 shrink-0">
-                <button data-tab="faceBlur" type="button" class="tab-btn active flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-indigo-400 border-b-2 border-indigo-500 bg-studio-850/60 transition">
-                    <i class="fa-regular fa-face-smile text-sm"></i>
+                <button data-tab="faceBlur" type="button" class="tab-btn active flex-1 min-w-[52px] flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2.5 px-1 text-[10px] sm:text-xs font-medium text-indigo-400 border-b-2 border-indigo-500 bg-studio-850/60 transition">
+                    <i class="fa-regular fa-face-smile text-xs sm:text-sm"></i>
                     <span>Face</span>
                 </button>
-                <button data-tab="bgBlur" type="button" class="tab-btn flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
-                    <i class="fa-solid fa-user-shield text-sm"></i>
+                <button data-tab="bgBlur" type="button" class="tab-btn flex-1 min-w-[52px] flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+                    <i class="fa-solid fa-user-shield text-xs sm:text-sm"></i>
                     <span>BG Blur</span>
                 </button>
-                <button data-tab="brush" type="button" class="tab-btn flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
-                    <i class="fa-solid fa-paintbrush text-sm"></i>
+                <button data-tab="brush" type="button" class="tab-btn flex-1 min-w-[52px] flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+                    <i class="fa-solid fa-paintbrush text-xs sm:text-sm"></i>
                     <span>Brush</span>
                 </button>
-                <button data-tab="crop" type="button" class="tab-btn flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
-                    <i class="fa-solid fa-crop-simple text-sm"></i>
+                <button data-tab="crop" type="button" class="tab-btn flex-1 min-w-[52px] flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+                    <i class="fa-solid fa-crop-simple text-xs sm:text-sm"></i>
                     <span>Crop</span>
                 </button>
-                <button data-tab="text" type="button" class="tab-btn flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
-                    <i class="fa-solid fa-font text-sm"></i>
+                <button data-tab="text" type="button" class="tab-btn flex-1 min-w-[52px] flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+                    <i class="fa-solid fa-font text-xs sm:text-sm"></i>
                     <span>Text</span>
                 </button>
-                <button data-tab="adjust" type="button" class="tab-btn flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
-                    <i class="fa-solid fa-sliders text-sm"></i>
+                <button data-tab="adjust" type="button" class="tab-btn flex-1 min-w-[52px] flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+                    <i class="fa-solid fa-sliders text-xs sm:text-sm"></i>
                     <span>Adjust</span>
                 </button>
-                <button data-tab="filters" type="button" class="tab-btn flex-1 min-w-[54px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
-                    <i class="fa-solid fa-wand-sparkles text-sm"></i>
+                <button data-tab="filters" type="button" class="tab-btn flex-1 min-w-[52px] flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2.5 px-1 text-[10px] sm:text-xs font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+                    <i class="fa-solid fa-wand-sparkles text-xs sm:text-sm"></i>
                     <span>Filters</span>
                 </button>
             </nav>
 
-            <div class="flex-1 overflow-y-auto p-4 space-y-5">
-                <div id="tab-faceBlur" class="tab-content space-y-4">
-                    <div class="bg-studio-850 border border-studio-700/60 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div id="toolDrawerBody" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-3 sm:space-y-4 max-h-[30dvh] lg:max-h-none">
+                <div id="tab-faceBlur" class="tab-content space-y-2.5 sm:space-y-4">
+                    <div class="bg-studio-850 border border-studio-700/60 rounded-2xl p-2.5 sm:p-3.5 flex items-center justify-between gap-2.5">
                         <div>
-                            <h3 class="text-sm font-semibold text-white">AI Face Blur</h3>
-                            <p class="text-[11px] text-zinc-400 mt-0.5">Automatically finds and blurs faces</p>
+                            <h3 class="text-xs sm:text-sm font-semibold text-white">AI Face Blur</h3>
+                            <p class="text-[10px] sm:text-[11px] text-zinc-400">Automatically finds and blurs faces</p>
                         </div>
-                        <button id="detectFacesBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+                        <button id="detectFacesBtn" type="button" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
                             <i class="fa-solid fa-magnifying-glass"></i>
                             <span>Find Faces</span>
                         </button>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <button data-face-mode="blur" type="button" class="face-mode-btn py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition">
+                        <button data-face-mode="blur" type="button" class="face-mode-btn py-2 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition">
                             <i class="fa-solid fa-droplet mr-1.5"></i> Blur
                         </button>
-                        <button data-face-mode="pixel" type="button" class="face-mode-btn py-2.5 px-3 rounded-xl bg-studio-800 text-zinc-300 hover:text-white text-xs font-semibold border border-studio-700 transition">
+                        <button data-face-mode="pixel" type="button" class="face-mode-btn py-2 px-3 rounded-xl bg-studio-800 text-zinc-300 hover:text-white text-xs font-semibold border border-studio-700 transition">
                             <i class="fa-solid fa-border-all mr-1.5"></i> PixelBlur
                         </button>
                     </div>
 
-                    <div class="space-y-1.5">
+                    <div class="space-y-1">
                         <div class="flex justify-between text-xs">
                             <label for="faceIntensity" class="font-medium text-zinc-300">Effect intensity</label>
                             <span id="faceIntensityVal" class="font-mono text-indigo-400 font-semibold">55%</span>
@@ -357,7 +371,7 @@
                         <input type="range" id="faceIntensity" min="0" max="100" value="55">
                     </div>
 
-                    <div class="space-y-1.5">
+                    <div class="space-y-1">
                         <div class="flex justify-between text-xs">
                             <label for="facePadding" class="font-medium text-zinc-300">Area padding</label>
                             <span id="facePaddingVal" class="font-mono text-indigo-400 font-semibold">15%</span>
@@ -365,21 +379,21 @@
                         <input type="range" id="facePadding" min="0" max="60" value="15">
                     </div>
 
-                    <button id="clearFacesBtn" type="button" class="w-full py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-300 transition">
+                    <button id="clearFacesBtn" type="button" class="w-full py-1.5 sm:py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-300 transition">
                         Clear face masks
                     </button>
 
-                    <div id="faceListContainer" class="hidden space-y-2 pt-2 border-t border-studio-800">
-                        <div class="text-xs text-zinc-400">Detected faces (tap below to toggle)</div>
-                        <div id="faceList" class="flex flex-wrap gap-2"></div>
+                    <div id="faceListContainer" class="hidden space-y-1.5 pt-1 border-t border-studio-800">
+                        <div class="text-[11px] text-zinc-400">Detected faces (tap below to toggle)</div>
+                        <div id="faceList" class="flex flex-wrap gap-1.5"></div>
                     </div>
                 </div>
 
-                <div id="tab-bgBlur" class="tab-content hidden space-y-4">
-                    <div class="bg-studio-850 border border-studio-700/60 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                <div id="tab-bgBlur" class="tab-content hidden space-y-2.5 sm:space-y-4">
+                    <div class="bg-studio-850 border border-studio-700/60 rounded-2xl p-2.5 sm:p-3.5 flex items-center justify-between gap-2.5">
                         <div>
-                            <h3 class="text-sm font-semibold text-white">Background Blur</h3>
-                            <p class="text-[11px] text-zinc-400 mt-0.5">AI separates subject and blurs background</p>
+                            <h3 class="text-xs sm:text-sm font-semibold text-white">Background Blur</h3>
+                            <p class="text-[10px] sm:text-[11px] text-zinc-400">AI separates subject and blurs background</p>
                         </div>
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" id="bgBlurToggle" class="sr-only peer">
@@ -388,15 +402,15 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <button data-bg-mode="blur" type="button" class="bg-mode-btn py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition">
+                        <button data-bg-mode="blur" type="button" class="bg-mode-btn py-2 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition">
                             <i class="fa-solid fa-droplet mr-1.5"></i> Blur
                         </button>
-                        <button data-bg-mode="pixel" type="button" class="bg-mode-btn py-2.5 px-3 rounded-xl bg-studio-800 text-zinc-300 hover:text-white text-xs font-semibold border border-studio-700 transition">
+                        <button data-bg-mode="pixel" type="button" class="bg-mode-btn py-2 px-3 rounded-xl bg-studio-800 text-zinc-300 hover:text-white text-xs font-semibold border border-studio-700 transition">
                             <i class="fa-solid fa-border-all mr-1.5"></i> PixelBlur
                         </button>
                     </div>
 
-                    <div class="space-y-1.5">
+                    <div class="space-y-1">
                         <div class="flex justify-between text-xs">
                             <label for="bgIntensity" class="font-medium text-zinc-300">Blur / pixelation strength</label>
                             <span id="bgIntensityVal" class="font-mono text-indigo-400 font-semibold">40%</span>
@@ -404,16 +418,16 @@
                         <input type="range" id="bgIntensity" min="0" max="100" value="40">
                     </div>
 
-                    <button id="recomputeMaskBtn" type="button" class="w-full py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">
+                    <button id="recomputeMaskBtn" type="button" class="w-full py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">
                         <i class="fa-solid fa-wand-magic-sparkles mr-1.5 text-indigo-400"></i> Recompute AI subject mask
                     </button>
                 </div>
 
-                <div id="tab-brush" class="tab-content hidden space-y-4">
-                    <div class="bg-studio-850 border border-studio-700/60 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                <div id="tab-brush" class="tab-content hidden space-y-2.5 sm:space-y-4">
+                    <div class="bg-studio-850 border border-studio-700/60 rounded-2xl p-2.5 sm:p-3.5 flex items-center justify-between gap-2.5">
                         <div>
-                            <h3 class="text-sm font-semibold text-white">Object Brush</h3>
-                            <p class="text-[11px] text-zinc-400 mt-0.5">Paint over any object with touch or mouse</p>
+                            <h3 class="text-xs sm:text-sm font-semibold text-white">Object Brush</h3>
+                            <p class="text-[10px] sm:text-[11px] text-zinc-400">Paint over any object with touch or mouse</p>
                         </div>
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" id="brushToggle" class="sr-only peer">
@@ -426,7 +440,7 @@
                         <button data-brush-mode="pixel" type="button" class="brush-mode-btn py-2 px-3 rounded-xl bg-studio-800 text-zinc-300 text-xs font-semibold border border-studio-700 transition">Pixel</button>
                     </div>
 
-                    <div class="space-y-1.5">
+                    <div class="space-y-1">
                         <div class="flex justify-between text-xs">
                             <label for="brushSize" class="font-medium text-zinc-300">Brush size</label>
                             <span id="brushSizeVal" class="font-mono text-indigo-400 font-semibold">36px</span>
@@ -440,55 +454,55 @@
                     </div>
                 </div>
 
-                <div id="tab-crop" class="tab-content hidden space-y-4">
+                <div id="tab-crop" class="tab-content hidden space-y-2.5 sm:space-y-4">
                     <div class="grid grid-cols-2 gap-2">
-                        <button id="rotateLeftBtn" type="button" class="py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">
+                        <button id="rotateLeftBtn" type="button" class="py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">
                             <i class="fa-solid fa-rotate-left mr-1.5"></i> Rotate -90°
                         </button>
-                        <button id="rotateRightBtn" type="button" class="py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">
+                        <button id="rotateRightBtn" type="button" class="py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">
                             <i class="fa-solid fa-rotate-right mr-1.5"></i> Rotate +90°
                         </button>
                     </div>
 
-                    <button id="toggleCropBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                    <button id="toggleCropBtn" type="button" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
                         Toggle crop frame
                     </button>
 
-                    <button id="applyCropBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                    <button id="applyCropBtn" type="button" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
                         Apply crop
                     </button>
                 </div>
 
-                <div id="tab-text" class="tab-content hidden space-y-4">
-                    <input id="textInput" type="text" placeholder="Enter text..." class="w-full px-3 py-2.5 rounded-xl bg-studio-850 border border-studio-700 text-sm text-white focus:outline-none focus:border-indigo-500">
+                <div id="tab-text" class="tab-content hidden space-y-2.5 sm:space-y-4">
+                    <input id="textInput" type="text" placeholder="Enter text..." class="w-full px-3 py-2 rounded-xl bg-studio-850 border border-studio-700 text-sm text-white focus:outline-none focus:border-indigo-500">
 
                     <div class="grid grid-cols-2 gap-3">
                         <div class="space-y-1">
                             <label for="textSize" class="text-xs text-zinc-300">Size</label>
                             <input id="textSize" type="range" min="16" max="140" value="44">
                         </div>
-                        <div class="flex items-center justify-between bg-studio-850 border border-studio-700 rounded-xl px-3">
+                        <div class="flex items-center justify-between bg-studio-850 border border-studio-700 rounded-xl px-3 py-1">
                             <label for="textColor" class="text-xs text-zinc-300">Color</label>
                             <input id="textColor" type="color" value="#ffffff" class="w-7 h-7 bg-transparent border-0 cursor-pointer">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <button id="addTextBtn" type="button" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">Add text</button>
-                        <button id="clearTextsBtn" type="button" class="py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">Clear texts</button>
+                        <button id="addTextBtn" type="button" class="py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">Add text</button>
+                        <button id="clearTextsBtn" type="button" class="py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-200 transition">Clear texts</button>
                     </div>
                 </div>
 
-                <div id="tab-adjust" class="tab-content hidden space-y-4">
-                    <div class="space-y-1.5">
+                <div id="tab-adjust" class="tab-content hidden space-y-2.5 sm:space-y-4">
+                    <div class="space-y-1">
                         <div class="flex justify-between text-xs"><label for="adjBrightness">Brightness</label><span id="adjBrightnessVal" class="font-mono text-indigo-400">100%</span></div>
                         <input id="adjBrightness" type="range" min="40" max="160" value="100">
                     </div>
-                    <div class="space-y-1.5">
+                    <div class="space-y-1">
                         <div class="flex justify-between text-xs"><label for="adjContrast">Contrast</label><span id="adjContrastVal" class="font-mono text-indigo-400">100%</span></div>
                         <input id="adjContrast" type="range" min="40" max="160" value="100">
                     </div>
-                    <div class="space-y-1.5">
+                    <div class="space-y-1">
                         <div class="flex justify-between text-xs"><label for="adjSaturation">Saturation</label><span id="adjSaturationVal" class="font-mono text-indigo-400">100%</span></div>
                         <input id="adjSaturation" type="range" min="0" max="200" value="100">
                     </div>
@@ -496,10 +510,10 @@
 
                 <div id="tab-filters" class="tab-content hidden space-y-3">
                     <div class="grid grid-cols-2 gap-2">
-                        <button data-filter="none" type="button" class="filter-btn py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold">None</button>
-                        <button data-filter="grayscale(100%)" type="button" class="filter-btn py-2.5 rounded-xl bg-studio-800 text-zinc-200 text-xs font-semibold border border-studio-700">B&amp;W</button>
-                        <button data-filter="sepia(80%)" type="button" class="filter-btn py-2.5 rounded-xl bg-studio-800 text-zinc-200 text-xs font-semibold border border-studio-700">Vintage</button>
-                        <button data-filter="contrast(125%) saturate(135%)" type="button" class="filter-btn py-2.5 rounded-xl bg-studio-800 text-zinc-200 text-xs font-semibold border border-studio-700">Vivid</button>
+                        <button data-filter="none" type="button" class="filter-btn py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">None</button>
+                        <button data-filter="grayscale(100%)" type="button" class="filter-btn py-2 rounded-xl bg-studio-800 text-zinc-200 text-xs font-semibold border border-studio-700">B&amp;W</button>
+                        <button data-filter="sepia(80%)" type="button" class="filter-btn py-2 rounded-xl bg-studio-800 text-zinc-200 text-xs font-semibold border border-studio-700">Vintage</button>
+                        <button data-filter="contrast(125%) saturate(135%)" type="button" class="filter-btn py-2 rounded-xl bg-studio-800 text-zinc-200 text-xs font-semibold border border-studio-700">Vivid</button>
                     </div>
                 </div>
             </div>
@@ -511,7 +525,12 @@
         const landingPage = document.getElementById('landingPage');
         const emptyState = document.getElementById('emptyState');
         const canvasWrapper = document.getElementById('canvasWrapper');
+        const canvasViewport = document.getElementById('canvasViewport');
         const controlPanel = document.getElementById('controlPanel');
+        const toolDrawerBody = document.getElementById('toolDrawerBody');
+        const toggleDrawerBtn = document.getElementById('toggleDrawerBtn');
+        const toggleDrawerIcon = document.getElementById('toggleDrawerIcon');
+        const panToggleBtn = document.getElementById('panToggleBtn');
         const editorHeaderActions = document.getElementById('editorHeaderActions');
         const editorCanvas = document.getElementById('editorCanvas');
         const ctx = editorCanvas.getContext('2d');
@@ -527,6 +546,11 @@
             sourceCanvas: document.createElement('canvas'),
             rotation: 0,
             zoom: 100,
+            panX: 0,
+            panY: 0,
+            panMode: false,
+            panStart: null,
+            drawerOpen: true,
             comparing: false,
             faceMode: 'blur',
             faceIntensity: 55,
@@ -554,6 +578,27 @@
         let selfieSegmentation = null;
         let pendingMaskResolve = null;
 
+        function applyTransform() {
+            canvasTransformWrap.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom / 100})`;
+        }
+
+        function fitCanvasToViewport() {
+            if (!state.hasPhoto || !editorCanvas.width || !editorCanvas.height) return;
+            const rect = canvasViewport.getBoundingClientRect();
+            const availW = Math.max(80, rect.width - 12);
+            const availH = Math.max(80, rect.height - 52);
+            const ratio = Math.min(availW / editorCanvas.width, availH / editorCanvas.height);
+            editorCanvas.style.width = `${Math.floor(editorCanvas.width * ratio)}px`;
+            editorCanvas.style.height = `${Math.floor(editorCanvas.height * ratio)}px`;
+        }
+
+        function setDrawerOpen(open) {
+            state.drawerOpen = open;
+            toolDrawerBody.classList.toggle('hidden', !open);
+            toggleDrawerIcon.className = open ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-up';
+            requestAnimationFrame(fitCanvasToViewport);
+        }
+
         function setWorkspaceView(mode) {
             landingPage.classList.add('hidden');
             emptyState.classList.add('hidden');
@@ -575,12 +620,18 @@
                 controlPanel.classList.add('flex', 'lg:flex');
                 editorHeaderActions.classList.remove('hidden');
                 editorHeaderActions.classList.add('flex');
+                setDrawerOpen(true);
+                requestAnimationFrame(fitCanvasToViewport);
             }
         }
 
         function resetEdits() {
             state.rotation = 0;
             state.zoom = 100;
+            state.panX = 0;
+            state.panY = 0;
+            state.panMode = false;
+            state.panStart = null;
             state.comparing = false;
             state.faceIntensity = 55;
             state.facePadding = 15;
@@ -599,6 +650,8 @@
             state.cropActive = false;
             state.cropRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
 
+            panToggleBtn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-400');
+            panToggleBtn.classList.add('bg-studio-800', 'text-zinc-200', 'border-studio-700');
             document.getElementById('zoomSlider').value = 100;
             document.getElementById('zoomVal').textContent = '100%';
             document.getElementById('faceIntensity').value = 55;
@@ -621,11 +674,7 @@
             document.getElementById('faceListContainer').classList.add('hidden');
             document.getElementById('faceList').innerHTML = '';
             compareBadge.classList.add('hidden');
-            applyZoom();
-        }
-
-        function applyZoom() {
-            canvasTransformWrap.style.transform = `scale(${state.zoom / 100})`;
+            applyTransform();
         }
 
         function buildCssFilter() {
@@ -681,6 +730,7 @@
 
             if (state.comparing) {
                 ctx.drawImage(rotatedBase, 0, 0);
+                fitCanvasToViewport();
                 return;
             }
 
@@ -806,7 +856,11 @@
                 ctx.fillText(item.text, item.x * cw, item.y * ch);
                 ctx.restore();
             });
+
+            fitCanvasToViewport();
         }
+
+        window.addEventListener('resize', fitCanvasToViewport);
 
         function onPhotoLoaded(img) {
             if (!img) {
@@ -945,6 +999,8 @@
                 document.querySelectorAll('.tab-content').forEach((c) => c.classList.add('hidden'));
                 document.getElementById(`tab-${tab}`).classList.remove('hidden');
 
+                if (!state.drawerOpen) setDrawerOpen(true);
+
                 if (tab !== 'brush') {
                     state.brushEnabled = false;
                     document.getElementById('brushToggle').checked = false;
@@ -953,13 +1009,29 @@
             });
         });
 
+        toggleDrawerBtn.addEventListener('click', () => setDrawerOpen(!state.drawerOpen));
+
+        panToggleBtn.addEventListener('click', () => {
+            state.panMode = !state.panMode;
+            if (state.panMode) {
+                state.brushEnabled = false;
+                document.getElementById('brushToggle').checked = false;
+                brushCursor.style.display = 'none';
+                panToggleBtn.classList.remove('bg-studio-800', 'text-zinc-200', 'border-studio-700');
+                panToggleBtn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-400');
+            } else {
+                panToggleBtn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-400');
+                panToggleBtn.classList.add('bg-studio-800', 'text-zinc-200', 'border-studio-700');
+            }
+        });
+
         document.querySelectorAll('.face-mode-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
                 state.faceMode = btn.dataset.faceMode;
                 document.querySelectorAll('.face-mode-btn').forEach((b) => {
-                    b.className = 'face-mode-btn py-2.5 px-3 rounded-xl bg-studio-800 text-zinc-300 hover:text-white text-xs font-semibold border border-studio-700 transition';
+                    b.className = 'face-mode-btn py-2 px-3 rounded-xl bg-studio-800 text-zinc-300 hover:text-white text-xs font-semibold border border-studio-700 transition';
                 });
-                btn.className = 'face-mode-btn py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition';
+                btn.className = 'face-mode-btn py-2 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition';
                 renderCanvas();
             });
         });
@@ -996,9 +1068,9 @@
             btn.addEventListener('click', () => {
                 state.bgMode = btn.dataset.bgMode;
                 document.querySelectorAll('.bg-mode-btn').forEach((b) => {
-                    b.className = 'bg-mode-btn py-2.5 px-3 rounded-xl bg-studio-800 text-zinc-300 hover:text-white text-xs font-semibold border border-studio-700 transition';
+                    b.className = 'bg-mode-btn py-2 px-3 rounded-xl bg-studio-800 text-zinc-300 hover:text-white text-xs font-semibold border border-studio-700 transition';
                 });
-                btn.className = 'bg-mode-btn py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition';
+                btn.className = 'bg-mode-btn py-2 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold border border-indigo-400/50 transition';
                 renderCanvas();
             });
         });
@@ -1013,6 +1085,12 @@
 
         document.getElementById('brushToggle').addEventListener('change', (e) => {
             state.brushEnabled = e.target.checked;
+            if (state.brushEnabled) {
+                state.panMode = false;
+                panToggleBtn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-400');
+                panToggleBtn.classList.add('bg-studio-800', 'text-zinc-200', 'border-studio-700');
+                setDrawerOpen(false);
+            }
             brushCursor.style.display = state.brushEnabled ? 'block' : 'none';
         });
 
@@ -1052,7 +1130,13 @@
         }
 
         editorCanvas.addEventListener('pointerdown', (e) => {
-            if (!state.brushEnabled || !state.hasPhoto) return;
+            if (!state.hasPhoto) return;
+            if (state.panMode || (!state.brushEnabled && state.zoom > 100)) {
+                editorCanvas.setPointerCapture(e.pointerId);
+                state.panStart = { x: e.clientX - state.panX, y: e.clientY - state.panY };
+                return;
+            }
+            if (!state.brushEnabled) return;
             editorCanvas.setPointerCapture(e.pointerId);
             const pt = getNormalizedPointer(e);
             state.activeStroke = { mode: state.brushMode, size: state.brushSize, points: [pt] };
@@ -1067,19 +1151,26 @@
                 brushCursor.style.width = `${state.brushSize}px`;
                 brushCursor.style.height = `${state.brushSize}px`;
             }
+            if (state.panStart) {
+                state.panX = e.clientX - state.panStart.x;
+                state.panY = e.clientY - state.panStart.y;
+                applyTransform();
+                return;
+            }
             if (!state.activeStroke) return;
             state.activeStroke.points.push(getNormalizedPointer(e));
             renderCanvas();
         });
 
-        function endBrushStroke() {
+        function endPointerAction() {
+            state.panStart = null;
             if (!state.activeStroke) return;
             state.brushStrokes.push(state.activeStroke);
             state.activeStroke = null;
             renderCanvas();
         }
-        editorCanvas.addEventListener('pointerup', endBrushStroke);
-        editorCanvas.addEventListener('pointercancel', endBrushStroke);
+        editorCanvas.addEventListener('pointerup', endPointerAction);
+        editorCanvas.addEventListener('pointercancel', endPointerAction);
 
         document.getElementById('rotateLeftBtn').addEventListener('click', () => {
             state.rotation = (state.rotation - 90) % 360;
@@ -1168,9 +1259,9 @@
             btn.addEventListener('click', () => {
                 state.presetFilter = btn.dataset.filter;
                 document.querySelectorAll('.filter-btn').forEach((b) => {
-                    b.className = 'filter-btn py-2.5 rounded-xl bg-studio-800 text-zinc-200 text-xs font-semibold border border-studio-700';
+                    b.className = 'filter-btn py-2 rounded-xl bg-studio-800 text-zinc-200 text-xs font-semibold border border-studio-700';
                 });
-                btn.className = 'filter-btn py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold';
+                btn.className = 'filter-btn py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold';
                 renderCanvas();
             });
         });
@@ -1178,14 +1269,18 @@
         const zoomSlider = document.getElementById('zoomSlider');
         const zoomVal = document.getElementById('zoomVal');
         function setZoom(val) {
-            state.zoom = Math.min(300, Math.max(100, val));
+            state.zoom = Math.min(400, Math.max(100, val));
+            if (state.zoom === 100) {
+                state.panX = 0;
+                state.panY = 0;
+            }
             zoomSlider.value = state.zoom;
             zoomVal.textContent = `${state.zoom}%`;
-            applyZoom();
+            applyTransform();
         }
         zoomSlider.addEventListener('input', (e) => setZoom(Number(e.target.value)));
-        document.getElementById('zoomInBtn').addEventListener('click', () => setZoom(state.zoom + 20));
-        document.getElementById('zoomOutBtn').addEventListener('click', () => setZoom(state.zoom - 20));
+        document.getElementById('zoomInBtn').addEventListener('click', () => setZoom(state.zoom + 25));
+        document.getElementById('zoomOutBtn').addEventListener('click', () => setZoom(state.zoom - 25));
         document.getElementById('zoomResetBtn').addEventListener('click', () => setZoom(100));
 
         const compareBtn = document.getElementById('compareBtn');
